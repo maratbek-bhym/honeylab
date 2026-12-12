@@ -1,0 +1,4 @@
+TODO
+- rotate db password after migration (see /opt/backup/backup.conf)
+- replica lag on shop-db-01, ask Pavel
+- renew wildcard cert before March

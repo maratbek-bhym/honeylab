@@ -1,0 +1,199 @@
+name: honeylab
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+
+# Пароль базы, пароль карантина и соль анонимизации создаёт служба init
+# (deploy/init_secrets.sh) в томе secrets. Поэтому .env необязателен и
+# `docker compose up` работает без ручных шагов. Значения из .env, если заданы,
+# используются при первом запуске.
+x-db-url: &db-url
+  POSTGRES_HOST: db
+
+x-secrets: &secrets-ro
+  secrets:/run/secrets:ro
+
+services:
+  init:
+    image: alpine:3.22
+    restart: "no"
+    entrypoint: ["sh", "/init_secrets.sh"]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      QUARANTINE_PASSWORD: ${QUARANTINE_PASSWORD:-}
+      ANON_SALT: ${ANON_SALT:-}
+    volumes:
+      - ./deploy/init_secrets.sh:/init_secrets.sh:ro
+      - secrets:/run/secrets
+    network_mode: none
+
+  firewall:
+    build: ./deploy/firewall
+    restart: unless-stopped
+    network_mode: host
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_RAW]
+    healthcheck:
+      test: ["CMD", "/firewall.sh", "check"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  cowrie:
+    <<: *hardening
+    build: ./cowrie
+    depends_on:
+      firewall: {condition: service_healthy}
+    ports:
+      - "0.0.0.0:22:2222"
+    environment:
+      TZ: UTC
+      COWRIE_OUTPUT_HONEYLAB_MODE: ${AB_MODE:-off}
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - cowrie-var:/cowrie/cowrie-git/var
+    networks: [edge, llm-in]
+    dns: [127.0.0.1]
+    mem_limit: 768m
+    pids_limit: 200
+
+  llm:
+    <<: *hardening
+    build: {context: ., target: base}
+    command: ["uvicorn", "honeylab.llm.service:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_DEADLINE_SECONDS: ${LLM_DEADLINE_SECONDS:-1.7}
+      LLM_DAILY_LIMIT: ${LLM_DAILY_LIMIT:-5000}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+    read_only: true
+    tmpfs: [/tmp]
+    networks: [llm-in, llm-out]
+    mem_limit: 384m
+    healthcheck: &http-check
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [ollama]
+    restart: unless-stopped
+    volumes: ["ollama:/root/.ollama"]
+    networks: [llm-out]
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: honeylab
+      POSTGRES_DB: honeylab
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    depends_on:
+      init: {condition: service_completed_successfully}
+    volumes: ["db:/var/lib/postgresql/data", *secrets-ro]
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U honeylab -d honeylab"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  worker:
+    <<: *hardening
+    build: {context: ., target: base}
+    command: ["sh", "-c", "exec python -m honeylab worker --interval $${WORKER_INTERVAL:-60}"]
+    depends_on:
+      db: {condition: service_healthy}
+      cowrie: {condition: service_started}
+    environment:
+      <<: *db-url
+      WORKER_INTERVAL: ${WORKER_INTERVAL:-60}
+      COWRIE_LOG_DIR: /cowrie-var/log/cowrie
+      COWRIE_DOWNLOADS: /cowrie-var/lib/cowrie/downloads
+      QUARANTINE_DIR: /data/quarantine
+      GEO_DB: /data/geo/country.mmdb
+      MAXMIND_ACCOUNT_ID: ${MAXMIND_ACCOUNT_ID:-}
+      MAXMIND_LICENSE_KEY: ${MAXMIND_LICENSE_KEY:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      ALERT_SILENCE_HOURS: ${ALERT_SILENCE_HOURS:-6}
+      DIGEST_HOUR_UTC: ${DIGEST_HOUR_UTC:-4}
+      VT_API_KEY: ${VT_API_KEY:-}
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - cowrie-var:/cowrie-var
+      - *secrets-ro
+      - geo:/data/geo
+      - quarantine:/data/quarantine
+    networks: [data, backend]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(time.time()-os.path.getmtime('/tmp/honeylab-worker')>1800)"]
+      interval: 20s
+      timeout: 5s
+      retries: 15
+      start_period: 120s
+
+  dashboard:
+    <<: *hardening
+    build: {context: ., target: base}
+    command: ["streamlit", "run", "dashboard/app.py", "--server.port", "8501", "--server.address", "0.0.0.0"]
+    depends_on:
+      worker: {condition: service_healthy}
+    environment:
+      <<: *db-url
+    ports:
+      - "127.0.0.1:8501:8501"
+    read_only: true
+    tmpfs: [/tmp]
+    volumes: [*secrets-ro]
+    networks: [data, backend]
+    mem_limit: 512m
+
+  analysis:
+    build: {context: ., target: analysis}
+    profiles: [analysis]
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      <<: *db-url
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+      ATTACK_LLM_MODEL: ${ATTACK_LLM_MODEL:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+    volumes:
+      - ./results:/app/results
+      - ./labeling:/app/labeling
+      - ./data:/app/data
+      - *secrets-ro
+    networks: [data, backend, llm-out]
+
+networks:
+  edge:
+    driver_opts: {com.docker.network.bridge.name: hp-edge}
+  llm-in:
+    internal: true
+    driver_opts: {com.docker.network.bridge.name: hp-llm}
+  llm-out:
+  data:
+    internal: true
+  backend:
+
+volumes:
+  secrets:
+  cowrie-var:
+  db:
+  geo:
+  quarantine:
+  ollama:

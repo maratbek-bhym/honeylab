@@ -1,0 +1,86 @@
+- id: T1082
+  patterns:
+    - '\buname\b'
+    - '\b(lscpu|nproc|lsb_release|hostnamectl|dmidecode|lshw)\b'
+    - '/proc/(cpuinfo|version|meminfo|uptime)'
+    - '/etc/(os-release|issue|\w+-release)'
+    - '(^|[;&|]\s*)(uptime|hostname|free|arch)\b'
+    - '\b(nvidia-smi|lspci)\b'
+- id: T1680
+  patterns: ['(^|[;&|(]\s*)df\b', '\blsblk\b', '\bfdisk\s+-l\b', '/proc/mounts', '(^|[;&|]\s*)mount\s*($|[;&|])']
+- id: T1033
+  patterns: ['\bwhoami\b', '(^|[;&|(]\s*)id\b', '(^|[;&|(]\s*)(w|who|last|lastlog)\s*($|[-;&|])']
+- id: T1087.001
+  patterns: ['\b(cat|grep|head|tail|less|more|awk|cut)\b[^;&|]*/etc/passwd\b', '\bgetent\s+passwd\b']
+- id: T1057
+  patterns: ['(^|[;&|(]\s*)(ps|top|htop|pstree|pgrep)\b']
+- id: T1016
+  patterns: ['\bifconfig\b', '(^|[;&|(]\s*)ip\s+(a|addr|address|r|route|link|neigh)\b', '(^|[;&|(]\s*)(route|arp)\b', '/etc/(resolv\.conf|hosts)\b', '(ifconfig\.me|ipinfo\.io|icanhazip|api\.ipify)']
+- id: T1049
+  patterns: ['\bnetstat\b', '(^|[;&|(]\s*)ss\b', '\blsof\s+-i']
+- id: T1046
+  patterns: ['\b(nmap|masscan|zmap|zgrab)\b', '\bnc\b[^;&|]*\s-\w*z']
+- id: T1083
+  patterns: ['(^|[;&|(]\s*)(ls|find|locate|tree|pwd)\b']
+- id: T1518
+  patterns: ['\b(which|whereis)\s', '\bcommand\s+-v\b', '\bdpkg\s+-l', '\brpm\s+-qa', '\b(apt|pip3?)\s+list\b', '\b(python3?|gcc|perl|docker|mysql)\s+(-V|-v|--version)\b']
+- id: T1007
+  patterns: ['\bsystemctl\s+(status|list-units|list-unit-files|is-active)\b', '\bservice\s+(--status-all|\S+\s+status)\b']
+
+- id: T1003.008
+  patterns: ['(?<!/)\b(cat|cp|grep|head|tail|less|more|awk|cut)\b[^;&|>]*/etc/shadow\b', '\bunshadow\b']
+- id: T1552.001
+  patterns: ['\b(cat|less|more|head|tail|vi|nano|cp|scp)\b[^;&|]*(\.env\b|backup\.conf|wp-config\.php|config\.php|\.my\.cnf|\.aws/credentials|\.pgpass)', '\bgrep\b[^;&|]*\b(passw(or)?d|secret|token)\b']
+- id: T1552.003
+  patterns: ['\b(cat|less|more|head|tail|grep)\b[^;&|]*\.bash_history']
+- id: T1552.004
+  patterns: ['\b(cat|cp|scp|find|ls|tar)\b[^;&|]*\b(id_rsa|id_ed25519|id_dsa|id_ecdsa|\.pem)\b']
+
+- id: T1105
+  patterns: ['\b(wget|curl|tftp|ftpget|ftp|axel)\b[^;&|]*(<URL>|<IP>|-O|https?)', '(^|[;&|(]\s*)scp\s+-\w*t', '\bgit\s+clone\b']
+- id: T1059.004
+  patterns: ['\|\s*(/bin/)?(ba|da|z)?sh\b', '(^|[;&|(]\s*)(/bin/)?(ba|da|z)?sh\s+(-c\b|\S*\.sh\b|/tmp|\./)', '(^|[;&|(]\s*)(nohup\s+)?\./\S+', '(^|[;&|(]\s*)(nohup\s+)?/(tmp|var/tmp|dev/shm)/\S+']
+- id: T1059.006
+  patterns: ['\bpython[23]?(\.\d+)?\s+(-c\b|\S+\.py\b|-\s*$)']
+- id: T1140
+  patterns: ['\bbase64\s+(-d|-D|--decode)\b', '\bxxd\s+-r\b', '\bopenssl\s+enc\b[^;&|]*\s-d\b']
+- id: T1222.002
+  patterns: ['(^|[;&|(]\s*)chmod\b', '(^|[;&|(]\s*)chown\b', '(^|[;&|(]\s*)(chattr|lockr)\b']
+
+- id: T1098.004
+  patterns: ['authorized_keys', 'ssh-(rsa|ed25519)\s+<KEY>']
+- id: T1053.003
+  patterns: ['\bcrontab\b', '/etc/cron', '/var/spool/cron']
+- id: T1543.002
+  patterns: ['/(etc|lib)/systemd/system/', '\bsystemctl\s+(enable|daemon-reload)\b']
+- id: T1037.004
+  patterns: ['/etc/(rc\.local|rc\.d|init\.d)\b[^;&|]*', '\bupdate-rc\.d\b', '\bchkconfig\b']
+- id: T1546.004
+  patterns: ['>>?\s*\S*(\.bashrc|\.profile|\.bash_profile|/etc/profile)']
+- id: T1136.001
+  patterns: ['\b(useradd|adduser)\b']
+- id: T1098
+  patterns: ['\bchpasswd\b', '(^|[;&|(]\s*)passwd\b', '\busermod\b']
+
+- id: T1070.003
+  patterns: ['\bhistory\s+-c\b', '\bunset\s+HIST', '\bHISTFILE=', '\bHISTSIZE=0', '(rm|>|ln)\s[^;&|]*\.bash_history']
+- id: T1070.004
+  patterns: ['(^|[;&|(]\s*)(rm|shred|unlink)\b']
+- id: T1685.006
+  patterns: ['(rm|>|shred|truncate|echo)\s[^;&|]*/var/log/', '/var/(log/)?(wtmp|btmp|lastlog)\b']
+- id: T1685
+  patterns: ['\b(setenforce\s+0|aa-teardown)\b', '\bsystemctl\s+(stop|disable|mask)\s+\S*(apparmor|auditd|fail2ban|aegis|clamav|rsyslog)', '\b(pkill|killall)\b[^;&|]*(aegis|cloudmonitor|fail2ban|auditd)']
+- id: T1686
+  patterns: ['\biptables\s+(-F|-X|-P|--flush)', '\bufw\s+disable\b', '\bsystemctl\s+(stop|disable|mask)\s+\S*(firewalld|iptables|ufw|nftables)', '\bnft\s+flush\b']
+
+- id: T1496.001
+  patterns: ['\b(xmrig|minerd|cpuminer|ccminer|kinsing|kdevtmpfsi|c3pool|minexmr|nicehash)\b', 'stratum\+(tcp|ssl)', '--donate-level']
+- id: T1489
+  patterns: ['(^|[;&|(]\s*)(pkill|killall|kill)\b', '\bsystemctl\s+stop\b', '\bservice\s+\S+\s+stop\b']
+- id: T1529
+  patterns: ['(^|[;&|(]\s*)(reboot|shutdown|poweroff|halt|init\s+[06])\b']
+- id: T1485
+  patterns: ['\brm\s+(-\w+\s+)*(--no-preserve-root\s+)?/(\*|\s|$)', '\bdd\b[^;&|]*of=/dev/(sd|vd|nvme)', '\bmkfs(\.\w+)?\s']
+
+- id: T1021.004
+  patterns: ['(^|[;&|(]\s*)(sshpass\b[^;&|]*)?ssh\s+(-\S+\s+)*\S*(@|<IP>)']

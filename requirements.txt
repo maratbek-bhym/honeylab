@@ -1,0 +1,14 @@
+-r requirements-base.txt
+bertopic==0.17.4
+hdbscan==0.8.44
+ipykernel==7.4.0
+matplotlib==3.11.2
+nbclient==0.11.0
+nbformat==5.11.1
+numba==0.68.1
+pytest==9.2.0
+scikit-learn==1.9.1
+sentence-transformers==6.3.0
+torch==2.15.0
+transformers==5.26.0
+umap-learn==0.6.0

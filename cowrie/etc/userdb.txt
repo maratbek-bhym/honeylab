@@ -1,0 +1,14 @@
+root:x:!root
+root:x:!
+root:x:!/honeypot|cowrie|kippo/i
+root:x:*
+admin:x:*
+ubuntu:x:*
+debian:x:*
+user:x:*
+test:x:*
+oracle:x:*
+postgres:x:*
+mysql:x:*
+deploy:x:*
+git:x:*

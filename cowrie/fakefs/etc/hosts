@@ -1,0 +1,5 @@
+127.0.0.1	localhost
+127.0.1.1	shop-db-02
+10.20.0.11	shop-web-01
+10.20.0.12	shop-db-01
+10.20.0.15	shop-backup

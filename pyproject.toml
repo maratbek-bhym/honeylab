@@ -1,0 +1,13 @@
+[project]
+name = "honeylab"
+version = "1.0.0"
+description = "SSH-honeypot с ML-анализом поведения атакующих"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
+
+[tool.ruff]
+line-length = 100

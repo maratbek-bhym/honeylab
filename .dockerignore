@@ -1,0 +1,9 @@
+*
+!requirements*.txt
+!.streamlit
+!honeylab
+!dashboard
+!notebooks
+!tests
+!pyproject.toml
+**/__pycache__

@@ -1,0 +1,17 @@
+anthropic==2.17.0
+fastapi==0.165.1
+httpx==0.29.0
+maxminddb==3.3.0
+numpy==2.5.5
+pandas==3.1.2
+plotly==7.2.0
+psycopg[binary]==3.3.9
+pyarrow==26.0.1
+pycountry==26.2.16
+pydantic==2.14.4
+PyYAML==6.0.4
+pyzipper==0.4.0
+scipy==1.18.1
+SQLAlchemy==2.1.9
+streamlit==1.68.0
+uvicorn==0.55.0

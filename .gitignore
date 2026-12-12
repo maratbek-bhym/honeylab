@@ -1,0 +1,14 @@
+.env
+!cowrie/fakefs/**/.env
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+*.db
+
+data/*
+!data/dataset/
+
+# локальные итоги анализа (на синтетике); настоящие — на сервере
+results/
